@@ -1,0 +1,12 @@
+{
+  "name": "deployment-guide",
+  "version": "1.0.0",
+  "description": "How I deployed 10 websites with AI in one session",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

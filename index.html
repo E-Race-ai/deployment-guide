@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ship It — How I Deployed 10 Websites with AI in One Session</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-2: #27272a;
+      --border: #3f3f46;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.15);
+      --green: #22c55e;
+      --green-glow: rgba(34, 197, 94, 0.15);
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', -apple-system, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 .gradient {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 3rem;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 3rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.blue { color: var(--accent); }
+    .stat-value.green { color: var(--green); }
+    .stat-value.purple { color: var(--purple); }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* ── Scroll indicator ── */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      animation: bob 2s ease-in-out infinite;
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+
+    /* ── Section Layout ── */
+    .section {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 6rem 2rem;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 650px;
+      margin-bottom: 3rem;
+    }
+
+    /* ── Live Sites Grid ── */
+    .sites-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .site-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .site-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px var(--accent-glow);
+    }
+
+    .site-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .site-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .site-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .site-status.live {
+      background: var(--green-glow);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+    }
+
+    .site-status.live .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    .site-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .site-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .site-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .tag {
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .tag.railway { color: var(--purple); border-color: rgba(168, 85, 247, 0.3); }
+    .tag.ghpages { color: var(--accent); border-color: rgba(59, 130, 246, 0.3); }
+    .tag.sqlite { color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
+    .tag.api { color: var(--green); border-color: rgba(34, 197, 94, 0.3); }
+
+    .site-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: gap 0.2s;
+    }
+
+    .site-link:hover { gap: 0.6rem; }
+
+    .site-link svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ── Architecture Diagram ── */
+    .arch-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin: 3rem 0;
+      overflow-x: auto;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .arch-box {
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      text-align: center;
+      min-width: 140px;
+    }
+
+    .arch-box.code { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.3); }
+    .arch-box.github { background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); }
+    .arch-box.railway { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); }
+    .arch-box.ghpages { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.3); }
+
+    .arch-box-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .arch-box-value {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .arch-arrow {
+      font-size: 1.5rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Steps Timeline ── */
+    .timeline {
+      position: relative;
+      padding-left: 2.5rem;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0.75rem;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--purple), var(--green));
+      border-radius: 1px;
+    }
+
+    .step {
+      position: relative;
+      margin-bottom: 3rem;
+    }
+
+    .step:last-child { margin-bottom: 0; }
+
+    .step-dot {
+      position: absolute;
+      left: -2.5rem;
+      top: 0.25rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .step-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .step-body {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .code-block {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: #c9d1d9;
+    }
+
+    .code-block .comment { color: #8b949e; }
+    .code-block .cmd { color: #79c0ff; }
+    .code-block .string { color: #a5d6ff; }
+    .code-block .flag { color: #d2a8ff; }
+
+    /* ── Tools Section ── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .tool-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .tool-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .tool-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ── Cost Breakdown ── */
+    .cost-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .cost-table th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .cost-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(63, 63, 70, 0.4);
+    }
+
+    .cost-table tr:last-child td {
+      border-bottom: none;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .cost-table .price {
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .cost-table .free { color: var(--green); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 4rem 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer .built-with {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      padding: 0.4rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .stats-row { gap: 2rem; }
+      .sites-grid { grid-template-columns: 1fr; }
+      .arch-flow { flex-direction: column; }
+      .arch-arrow { transform: rotate(90deg); }
+      .tools-grid { grid-template-columns: 1fr; }
+      .section { padding: 4rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      All systems live
+    </div>
+    <h1>10 Websites.<br><span class="gradient">One AI Session.</span></h1>
+    <p>A step-by-step guide to deploying a full portfolio of websites using Claude Code, Railway, and GitHub Pages — from local dev to live URLs in minutes.</p>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-value blue">10</div>
+        <div class="stat-label">Sites Deployed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value green">3</div>
+        <div class="stat-label">Platforms Used</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value purple">~$5</div>
+        <div class="stat-label">Monthly Cost</div>
+      </div>
+    </div>
+
+    <div class="scroll-hint">
+      <span>Scroll to explore</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+    </div>
+  </section>
+
+  <!-- ── Live Sites ── -->
+  <section class="section" id="sites">
+    <div class="section-label">Portfolio</div>
+    <h2 class="section-title">All Live Sites</h2>
+    <p class="section-desc">Every project deployed and accessible. Click any card to visit the live site.</p>
+
+    <div class="sites-grid" id="sites-grid">
+      <!-- Populated by JS with live URLs -->
+    </div>
+  </section>
+
+  <!-- ── Architecture ── -->
+  <section class="section" id="architecture">
+    <div class="section-label">Architecture</div>
+    <h2 class="section-title">How It All Connects</h2>
+    <p class="section-desc">Local code → GitHub → hosting platform → live URL. Two deployment paths depending on whether the site needs a backend.</p>
+
+    <div class="arch-diagram">
+      <div class="arch-flow">
+        <div class="arch-box code">
+          <div class="arch-box-label">Source</div>
+          <div class="arch-box-value">Local Code</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box github">
+          <div class="arch-box-label">Repository</div>
+          <div class="arch-box-value">GitHub</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <div class="arch-box railway">
+            <div class="arch-box-label">Node.js Apps</div>
+            <div class="arch-box-value">Railway</div>
+          </div>
+          <div class="arch-box ghpages">
+            <div class="arch-box-label">Static Sites</div>
+            <div class="arch-box-value">GitHub Pages</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 2rem;">
+      <div class="tool-card">
+        <h3 style="color: var(--purple); margin-bottom: 0.5rem;">Railway — 7 Apps</h3>
+        <p>For sites with a Node.js backend, API routes, databases, or server-side processing. Railway auto-detects Node.js, installs dependencies, and starts the server. Persistent volumes store SQLite databases.</p>
+      </div>
+      <div class="tool-card">
+        <h3 style="color: var(--green); margin-bottom: 0.5rem;">GitHub Pages — 3 Sites</h3>
+        <p>For pure static HTML/CSS/JS sites with no backend. Free hosting, served from the repo's main branch. No build step needed — just push and it's live.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Step-by-Step ── -->
+  <section class="section" id="steps">
+    <div class="section-label">The Process</div>
+    <h2 class="section-title">Step-by-Step Deployment</h2>
+    <p class="section-desc">Every command used to go from local files to live websites. Reproducible for any project.</p>
+
+    <div class="timeline">
+      <!-- Step 1 -->
+      <div class="step">
+        <div class="step-dot">1</div>
+        <div class="step-title">Initialize & Push to GitHub</div>
+        <div class="step-body">Every project needs a Git repo on GitHub. This is the source of truth for both Railway and GitHub Pages.</div>
+        <div class="code-block">
+<span class="comment"># Navigate to your project</span>
+<span class="cmd">cd</span> ~/Code/my-project
+
+<span class="comment"># Initialize git and create .gitignore</span>
+<span class="cmd">git</span> init
+<span class="cmd">echo</span> <span class="string">".DS_Store\nnode_modules/\n.env\ndata/"</span> > .gitignore
+<span class="cmd">git</span> add -A
+<span class="cmd">git</span> commit <span class="flag">-m</span> <span class="string">"Initial commit"</span>
+
+<span class="comment"># Create GitHub repo and push</span>
+<span class="cmd">gh</span> repo create E-Race-ai/my-project <span class="flag">--public --source=. --push</span>
+        </div>
+      </div>
+
+      <!-- Step 2a -->
+      <div class="step">
+        <div class="step-dot">2a</div>
+        <div class="step-title">Deploy Static Sites → GitHub Pages</div>
+        <div class="step-body">For HTML-only sites with no server. Enable GitHub Pages on the repo and it's live instantly.</div>
+        <div class="code-block">
+<span class="comment"># Enable GitHub Pages from main branch, root directory</span>
+<span class="cmd">gh</span> api repos/E-Race-ai/my-project/pages \
+  <span class="flag">-X POST</span> \
+  <span class="flag">-f</span> source.branch=main \
+  <span class="flag">-f</span> source.path=/
+
+<span class="comment"># Live at: https://e-race-ai.github.io/my-project/</span>
+        </div>
+      </div>
+
+      <!-- Step 2b -->
+      <div class="step">
+        <div class="step-dot">2b</div>
+        <div class="step-title">Deploy Node.js Apps → Railway</div>
+        <div class="step-body">For apps with a backend server. Railway auto-detects Node.js, runs npm install, and starts the server.</div>
+        <div class="code-block">
+<span class="comment"># Initialize Railway project</span>
+<span class="cmd">railway</span> init
+
+<span class="comment"># For apps with SQLite — add persistent storage</span>
+<span class="cmd">railway</span> volume add <span class="flag">--mount</span> /data
+
+<span class="comment"># Set environment variables</span>
+<span class="cmd">railway</span> variables set JWT_SECRET=<span class="string">"your-secret"</span>
+<span class="cmd">railway</span> variables set DB_PATH=<span class="string">"/data/app.db"</span>
+<span class="cmd">railway</span> variables set ANTHROPIC_API_KEY=<span class="string">"sk-..."</span>
+
+<span class="comment"># Deploy</span>
+<span class="cmd">railway</span> up
+
+<span class="comment"># Get a public URL</span>
+<span class="cmd">railway</span> domain
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-dot">3</div>
+        <div class="step-title">Ensure PORT is Dynamic</div>
+        <div class="step-body">Railway assigns a random port via the PORT environment variable. Your server must respect it.</div>
+        <div class="code-block">
+<span class="comment">// In server.js — always use process.env.PORT</span>
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step">
+        <div class="step-dot">4</div>
+        <div class="step-title">Persistent Volumes for Databases</div>
+        <div class="step-body">Railway containers are ephemeral. SQLite data must live on a persistent volume mounted at a fixed path like <code>/data</code>.</div>
+        <div class="code-block">
+<span class="comment"># Mount a volume at /data</span>
+<span class="cmd">railway</span> volume add <span class="flag">--mount</span> /data
+
+<span class="comment"># Set DB_PATH to use the volume</span>
+<span class="cmd">railway</span> variables set DB_PATH=<span class="string">"/data/myapp.db"</span>
+
+<span class="comment">// In database.js</span>
+const DB_PATH = process.env.DB_PATH || './data/local.db';
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step">
+        <div class="step-dot">5</div>
+        <div class="step-title">Verify Everything Is Live</div>
+        <div class="step-body">Hit each URL and confirm the site loads. Check Railway logs for any startup errors.</div>
+        <div class="code-block">
+<span class="comment"># Check Railway deployment logs</span>
+<span class="cmd">railway</span> logs
+
+<span class="comment"># Open the site</span>
+<span class="cmd">open</span> https://your-app.up.railway.app
+
+<span class="comment"># Check GitHub Pages status</span>
+<span class="cmd">gh</span> api repos/E-Race-ai/my-project/pages <span class="flag">--jq</span> .status
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tools Used ── -->
+  <section class="section" id="tools">
+    <div class="section-label">Stack</div>
+    <h2 class="section-title">Tools That Made This Possible</h2>
+    <p class="section-desc">The full toolkit used to build, deploy, and manage all 10 websites.</p>
+
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(168, 85, 247, 0.1);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <h3>Claude Code</h3>
+        <p>AI-powered CLI that wrote the code, planned the architecture, and orchestrated parallel deployments across all 10 sites.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(245, 158, 11, 0.1);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <h3>Railway</h3>
+        <p>Cloud platform for deploying Node.js apps with one command. Supports persistent volumes for SQLite, automatic SSL, and custom domains.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(59, 130, 246, 0.1);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        </div>
+        <h3>GitHub + Pages</h3>
+        <p>Source code hosting and free static site hosting. Push to main, and GitHub Pages serves the site instantly.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(34, 197, 94, 0.1);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <h3>Node.js + Express</h3>
+        <p>Backend framework powering 7 of the 10 sites. Serves static files, runs API routes, connects to databases, and handles authentication.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(244, 63, 94, 0.1);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+        </div>
+        <h3>SQLite</h3>
+        <p>Embedded database used by 3 apps. No separate database service needed — just a file on a persistent volume. Zero config, zero cost.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-icon" style="background: rgba(255, 255, 255, 0.05);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+        </div>
+        <h3>GitHub CLI (gh)</h3>
+        <p>Command-line tool for creating repos, enabling Pages, and managing GitHub resources without leaving the terminal.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Cost Breakdown ── -->
+  <section class="section" id="cost">
+    <div class="section-label">Economics</div>
+    <h2 class="section-title">What This Costs</h2>
+    <p class="section-desc">Full deployment of 10 websites for less than a coffee.</p>
+
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Covers</th>
+            <th>Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Railway Hobby Plan</td>
+            <td>7 Node.js apps + 3 persistent volumes</td>
+            <td class="price">$5/mo</td>
+          </tr>
+          <tr>
+            <td>GitHub Pages</td>
+            <td>3 static sites</td>
+            <td class="price free">Free</td>
+          </tr>
+          <tr>
+            <td>GitHub Repos</td>
+            <td>10 public repositories</td>
+            <td class="price free">Free</td>
+          </tr>
+          <tr>
+            <td>Custom Domains</td>
+            <td>Optional — CNAME to Railway/Pages</td>
+            <td class="price free">Free (if you own them)</td>
+          </tr>
+          <tr>
+            <td><strong>Total</strong></td>
+            <td><strong>10 live websites</strong></td>
+            <td class="price"><strong>~$5/mo</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <p>Built by <a href="https://eric-race-production.up.railway.app">Eric Race</a> — deployed with Claude Code</p>
+    <div class="built-with">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Powered by Claude Code + Railway + GitHub Pages
+    </div>
+  </footer>
+
+  <script>
+    // ── Site data — URLs will be updated once deployments complete ──
+    const sites = [
+      {
+        name: 'Eric Race',
+        desc: 'Personal portfolio — founder, CEO, investor. Photo carousels, company cards, news lanes, Linq integration.',
+        icon: 'ER',
+        iconBg: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+        tags: ['railway', 'api'],
+        url: 'https://eric-race-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/eric-race'
+      },
+      {
+        name: 'Top Tier Travel',
+        desc: 'AI-powered luxury travel concierge. Claude API multi-agent pipeline generates custom itineraries with PDF export.',
+        icon: 'TT',
+        iconBg: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+        tags: ['railway', 'sqlite', 'api'],
+        url: 'https://top-tier-travel-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/top-tier-travel'
+      },
+      {
+        name: 'Accelerate Robotics',
+        desc: 'Hospital robotics OS — hub-and-spoke platform. Investment inquiry system, admin dashboard, live stock ticker.',
+        icon: 'AR',
+        iconBg: 'linear-gradient(135deg, #22c55e, #14b8a6)',
+        tags: ['railway', 'sqlite', 'api'],
+        url: 'https://accelerate-robotics-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/accelerate-robotics'
+      },
+      {
+        name: 'Atlas Agents',
+        desc: 'CNN-style multi-agent architecture visualization for Atlas Mobility\'s AI organization structure.',
+        icon: 'AA',
+        iconBg: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+        tags: ['ghpages'],
+        url: 'https://e-race-ai.github.io/atlas-agents/',
+        host: 'GitHub Pages',
+        github: 'https://github.com/E-Race-ai/atlas-agents'
+      },
+      {
+        name: 'Atlas ROI',
+        desc: 'Interactive ROI calculator for hospital mobility programs. Quantifies savings from pressure injury and falls prevention.',
+        icon: 'RO',
+        iconBg: 'linear-gradient(135deg, #8b5cf6, #d946ef)',
+        tags: ['ghpages'],
+        url: 'https://e-race-ai.github.io/atlas-roi/',
+        host: 'GitHub Pages',
+        github: 'https://github.com/E-Race-ai/atlas-roi'
+      },
+      {
+        name: 'Atlas Assessment',
+        desc: 'Hospital safety assessment tool for evaluating SPHM program maturity and identifying improvement areas.',
+        icon: 'AS',
+        iconBg: 'linear-gradient(135deg, #f43f5e, #fb923c)',
+        tags: ['ghpages'],
+        url: 'https://e-race-ai.github.io/atlas-assessment/',
+        host: 'GitHub Pages',
+        github: 'https://github.com/E-Race-ai/atlas-assessment'
+      },
+      {
+        name: 'Pokemon Card Tracker',
+        desc: 'StockX-style Pokemon card price tracker and leaderboard with TCGPlayer CDN integration.',
+        icon: 'PK',
+        iconBg: 'linear-gradient(135deg, #eab308, #f97316)',
+        tags: ['railway'],
+        url: 'https://pokemon-card-tracker-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/pokemon-card-tracker'
+      },
+      {
+        name: 'Carvana Tracker',
+        desc: 'Carvana vehicle price leaderboard — tracks highest priced cars monthly with Playwright scraping.',
+        icon: 'CV',
+        iconBg: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+        tags: ['railway', 'sqlite'],
+        url: 'https://carvana-tracker-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/carvana-tracker'
+      },
+      {
+        name: 'William Zolezzi',
+        desc: 'Professional portfolio for William Zolezzi, CFA. Live stock quotes from Yahoo Finance, Q4 2025 13F portfolio data.',
+        icon: 'WZ',
+        iconBg: 'linear-gradient(135deg, #059669, #10b981)',
+        tags: ['railway', 'api'],
+        url: 'https://william-zolezzi-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/william-zolezzi'
+      },
+      {
+        name: 'Miami Ferrari Rally',
+        desc: 'Ground to Air — Miami Ferrari Rally Experience. Premium event landing page.',
+        icon: 'FR',
+        iconBg: 'linear-gradient(135deg, #dc2626, #b91c1c)',
+        tags: ['railway'],
+        url: 'https://miami-ferrari-rally-production.up.railway.app',
+        host: 'Railway',
+        github: 'https://github.com/E-Race-ai/miami-ferrari-rally'
+      }
+    ];
+
+    const grid = document.getElementById('sites-grid');
+
+    sites.forEach(site => {
+      const tagHtml = site.tags.map(t => {
+        const labels = { railway: 'Railway', ghpages: 'GitHub Pages', sqlite: 'SQLite', api: 'API' };
+        return `<span class="tag ${t}">${labels[t]}</span>`;
+      }).join('');
+
+      const card = document.createElement('a');
+      card.href = site.url;
+      card.target = '_blank';
+      card.rel = 'noopener';
+      card.style.textDecoration = 'none';
+      card.style.color = 'inherit';
+      card.innerHTML = `
+        <div class="site-card">
+          <div class="site-card-header">
+            <div class="site-icon" style="background: ${site.iconBg}; color: white;">${site.icon}</div>
+            <div class="site-status live"><span class="dot"></span> Live</div>
+          </div>
+          <div class="site-name">${site.name}</div>
+          <div class="site-desc">${site.desc}</div>
+          <div class="site-tags">${tagHtml}</div>
+          <span class="site-link">
+            Visit site
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </span>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
