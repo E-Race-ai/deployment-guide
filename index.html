@@ -3,991 +3,757 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ship It — How I Deployed 10 Websites with AI in One Session</title>
+  <title>Go Live — offtotheracesmiami.com Deployment Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #18181b;
-      --surface-2: #27272a;
-      --border: #3f3f46;
-      --text: #fafafa;
-      --text-muted: #a1a1aa;
-      --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.15);
+      --bg: #0a0a0f;
+      --card: #12121a;
+      --border: #1e1e2e;
+      --text: #e2e2e8;
+      --muted: #8888a0;
+      --accent: #dc2626;
+      --accent-glow: rgba(220,38,38,0.15);
+      --gold: #ffd700;
       --green: #22c55e;
-      --green-glow: rgba(34, 197, 94, 0.15);
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --purple: #a855f7;
-      --mono: 'JetBrains Mono', monospace;
-      --sans: 'Inter', -apple-system, sans-serif;
+      --blue: #3b82f6;
+      --cyan: #00e5ff;
     }
-
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
+    * { margin:0; padding:0; box-sizing:border-box; }
     body {
-      font-family: var(--sans);
+      font-family: 'Inter', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.7;
       -webkit-font-smoothing: antialiased;
     }
+    .mono { font-family: 'JetBrains Mono', monospace; }
 
-    /* ── Hero ── */
-    .hero {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+    /* Layout */
+    .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+    header {
+      padding: 60px 0 40px;
       text-align: center;
-      padding: 2rem;
-      position: relative;
-      overflow: hidden;
+      border-bottom: 1px solid var(--border);
     }
-
-    .hero::before {
-      content: '';
-      position: absolute;
-      top: -40%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 800px;
-      height: 800px;
-      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    .hero-badge {
+    header .badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.4rem 1rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--text-muted);
-      margin-bottom: 2rem;
-      letter-spacing: 0.02em;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 100px;
+      background: var(--accent-glow);
+      border: 1px solid rgba(220,38,38,0.3);
+      color: #ff6b6b;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
     }
-
-    .hero-badge .dot {
-      width: 8px;
-      height: 8px;
+    header .badge .dot {
+      width: 8px; height: 8px;
       border-radius: 50%;
-      background: var(--green);
+      background: var(--accent);
       animation: pulse 2s infinite;
     }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
-
-    .hero h1 {
-      font-size: clamp(2.5rem, 6vw, 5rem);
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    header h1 {
+      font-size: clamp(28px, 5vw, 42px);
       font-weight: 900;
+      letter-spacing: -1px;
       line-height: 1.1;
-      letter-spacing: -0.03em;
-      margin-bottom: 1.5rem;
+      margin-bottom: 12px;
     }
-
-    .hero h1 .gradient {
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero p {
-      font-size: 1.2rem;
-      color: var(--text-muted);
-      max-width: 600px;
-      margin-bottom: 3rem;
-    }
-
-    .stats-row {
-      display: flex;
-      gap: 3rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .stat {
-      text-align: center;
-    }
-
-    .stat-value {
-      font-size: 2.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .stat-value.blue { color: var(--accent); }
-    .stat-value.green { color: var(--green); }
-    .stat-value.purple { color: var(--purple); }
-
-    .stat-label {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    /* ── Scroll indicator ── */
-    .scroll-hint {
-      position: absolute;
-      bottom: 2rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      animation: bob 2s ease-in-out infinite;
-    }
-
-    @keyframes bob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(6px); }
-    }
-
-    /* ── Section Layout ── */
-    .section {
-      max-width: 1100px;
+    header h1 span { color: var(--accent); }
+    header p {
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 500px;
       margin: 0 auto;
-      padding: 6rem 2rem;
     }
 
-    .section-label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 0.75rem;
-    }
-
-    .section-title {
-      font-size: clamp(1.8rem, 3vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 1rem;
-    }
-
-    .section-desc {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      max-width: 650px;
-      margin-bottom: 3rem;
-    }
-
-    /* ── Live Sites Grid ── */
-    .sites-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .site-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.5rem;
-      transition: all 0.3s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .site-card:hover {
-      border-color: var(--accent);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 32px var(--accent-glow);
-    }
-
-    .site-card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-    }
-
-    .site-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .site-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.25rem 0.75rem;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-    }
-
-    .site-status.live {
-      background: var(--green-glow);
-      color: var(--green);
-      border: 1px solid rgba(34, 197, 94, 0.2);
-    }
-
-    .site-status.live .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-      animation: pulse 2s infinite;
-    }
-
-    .site-name {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-    }
-
-    .site-desc {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-bottom: 1rem;
-      line-height: 1.5;
-    }
-
-    .site-tags {
+    /* Current status */
+    .status-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-bottom: 1rem;
+      gap: 12px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+      justify-content: center;
     }
-
-    .tag {
-      padding: 0.2rem 0.6rem;
-      border-radius: 6px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      font-family: var(--mono);
-      background: var(--surface-2);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    .tag.railway { color: var(--purple); border-color: rgba(168, 85, 247, 0.3); }
-    .tag.ghpages { color: var(--accent); border-color: rgba(59, 130, 246, 0.3); }
-    .tag.sqlite { color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
-    .tag.api { color: var(--green); border-color: rgba(34, 197, 94, 0.3); }
-
-    .site-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--accent);
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-decoration: none;
-      transition: gap 0.2s;
-    }
-
-    .site-link:hover { gap: 0.6rem; }
-
-    .site-link svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    /* ── Architecture Diagram ── */
-    .arch-diagram {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 2.5rem;
-      margin: 3rem 0;
-      overflow-x: auto;
-    }
-
-    .arch-flow {
+    .status-item {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-
-    .arch-box {
-      padding: 1rem 1.5rem;
+      gap: 8px;
+      padding: 8px 16px;
       border-radius: 12px;
+      background: var(--card);
       border: 1px solid var(--border);
-      text-align: center;
-      min-width: 140px;
+      font-size: 13px;
     }
+    .status-item .icon { font-size: 16px; }
+    .status-item .label { color: var(--muted); }
+    .status-item .value { font-weight: 700; }
+    .status-item.live .value { color: var(--green); }
+    .status-item.pending .value { color: var(--gold); }
 
-    .arch-box.code { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.3); }
-    .arch-box.github { background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3); }
-    .arch-box.railway { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); }
-    .arch-box.ghpages { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.3); }
-
-    .arch-box-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 0.25rem;
-    }
-
-    .arch-box-value {
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .arch-arrow {
-      font-size: 1.5rem;
-      color: var(--text-muted);
-    }
-
-    /* ── Steps Timeline ── */
-    .timeline {
-      position: relative;
-      padding-left: 2.5rem;
-    }
-
-    .timeline::before {
-      content: '';
-      position: absolute;
-      left: 0.75rem;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: linear-gradient(to bottom, var(--accent), var(--purple), var(--green));
-      border-radius: 1px;
-    }
-
+    /* Steps */
+    .steps { padding: 48px 0; }
     .step {
       position: relative;
-      margin-bottom: 3rem;
+      padding: 32px;
+      margin-bottom: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: border-color 0.3s;
     }
-
-    .step:last-child { margin-bottom: 0; }
-
-    .step-dot {
-      position: absolute;
-      left: -2.5rem;
-      top: 0.25rem;
-      width: 1.5rem;
-      height: 1.5rem;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 2px solid var(--accent);
+    .step:hover { border-color: rgba(220,38,38,0.3); }
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .step-number {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: white;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.65rem;
-      font-weight: 800;
-      color: var(--accent);
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
     }
-
     .step-title {
-      font-size: 1.1rem;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .step-time {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 6px;
+      background: rgba(59,130,246,0.1);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .step-body { padding-left: 56px; }
+    .step-body p { color: var(--muted); margin-bottom: 16px; font-size: 15px; }
+    .step-body strong { color: var(--text); }
+
+    /* Action link */
+    .action-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: rgba(220,38,38,0.1);
+      border: 1px solid rgba(220,38,38,0.25);
+      color: #ff6b6b;
       font-weight: 700;
-      margin-bottom: 0.5rem;
+      font-size: 14px;
+      text-decoration: none;
+      transition: all 0.2s;
+      margin-bottom: 12px;
+      margin-right: 8px;
     }
-
-    .step-body {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 1rem;
+    .action-link:hover {
+      background: rgba(220,38,38,0.2);
+      transform: translateY(-1px);
     }
+    .action-link.green {
+      background: rgba(34,197,94,0.1);
+      border-color: rgba(34,197,94,0.25);
+      color: #4ade80;
+    }
+    .action-link.blue {
+      background: rgba(59,130,246,0.1);
+      border-color: rgba(59,130,246,0.25);
+      color: #60a5fa;
+    }
+    .action-link svg { width: 16px; height: 16px; }
 
+    /* Code block */
     .code-block {
-      background: #0d1117;
+      position: relative;
+      background: #0d0d14;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 1.25rem;
+      padding: 16px 20px;
+      margin: 12px 0 16px;
       overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      line-height: 1.7;
+    }
+    .code-block code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.8;
       color: #c9d1d9;
     }
-
-    .code-block .comment { color: #8b949e; }
-    .code-block .cmd { color: #79c0ff; }
+    .code-block .comment { color: #6a737d; }
     .code-block .string { color: #a5d6ff; }
-    .code-block .flag { color: #d2a8ff; }
-
-    /* ── Tools Section ── */
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .tool-card {
-      background: var(--surface);
+    .code-block .cmd { color: #ff7b72; }
+    .copy-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.05);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
     }
+    .copy-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
 
-    .tool-card-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+    /* Info callout */
+    .callout {
+      display: flex;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin: 12px 0 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .callout.info {
+      background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+    .callout.warn {
+      background: rgba(255,215,0,0.06);
+      border: 1px solid rgba(255,215,0,0.2);
+      color: #fde68a;
+    }
+    .callout.success {
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+    .callout .icon { font-size: 18px; flex-shrink: 0; }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      margin: 12px 0 16px;
+    }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .checklist li .check {
+      width: 20px; height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
-      margin-bottom: 1rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-size: 12px;
+    }
+    .checklist li.done .check {
+      background: var(--green);
+      border-color: var(--green);
+      color: white;
+    }
+    .checklist li.done { color: var(--text); }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
     }
 
-    .tool-card h3 {
-      font-size: 1rem;
+    /* Sub-steps */
+    .sub-steps {
+      counter-reset: sub;
+      list-style: none;
+      margin: 8px 0 16px;
+    }
+    .sub-steps li {
+      counter-increment: sub;
+      padding: 8px 0 8px 32px;
+      position: relative;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .sub-steps li::before {
+      content: counter(sub) ".";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
       font-weight: 700;
-      margin-bottom: 0.35rem;
+      font-size: 13px;
     }
+    .sub-steps li strong { color: var(--text); }
 
-    .tool-card p {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    /* ── Cost Breakdown ── */
+    /* Cost table */
     .cost-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      margin: 12px 0 16px;
+      font-size: 14px;
     }
-
     .cost-table th {
       text-align: left;
-      padding: 0.75rem 1rem;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.03);
       border-bottom: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.75rem;
+      color: var(--muted);
       font-weight: 600;
-      letter-spacing: 0.05em;
+      font-size: 11px;
       text-transform: uppercase;
+      letter-spacing: 1px;
     }
-
     .cost-table td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid rgba(63, 63, 70, 0.4);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
     }
+    .cost-table .price { font-weight: 700; color: var(--green); }
+    .cost-table .total { font-weight: 800; color: var(--gold); font-size: 16px; }
 
-    .cost-table tr:last-child td {
-      border-bottom: none;
-      font-weight: 700;
-      color: var(--green);
-    }
-
-    .cost-table .price {
-      font-family: var(--mono);
-      font-weight: 600;
-    }
-
-    .cost-table .free { color: var(--green); }
-
-    /* ── Footer ── */
+    /* Footer */
     footer {
-      text-align: center;
-      padding: 4rem 2rem;
+      padding: 40px 0;
       border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.85rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    footer .built-with {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.5rem;
-      padding: 0.4rem 1rem;
-      background: var(--surface);
+    /* Screenshots */
+    .screenshot {
+      border-radius: 12px;
       border: 1px solid var(--border);
-      border-radius: 999px;
-      font-size: 0.8rem;
+      margin: 12px 0 16px;
+      overflow: hidden;
+      background: var(--card);
     }
-
-    /* ── Responsive ── */
-    @media (max-width: 640px) {
-      .stats-row { gap: 2rem; }
-      .sites-grid { grid-template-columns: 1fr; }
-      .arch-flow { flex-direction: column; }
-      .arch-arrow { transform: rotate(90deg); }
-      .tools-grid { grid-template-columns: 1fr; }
-      .section { padding: 4rem 1.25rem; }
+    .screenshot-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
     }
+    .screenshot-bar .dot-r { width:10px; height:10px; border-radius:50%; background:#ff5f57; }
+    .screenshot-bar .dot-y { width:10px; height:10px; border-radius:50%; background:#ffbd2e; }
+    .screenshot-bar .dot-g { width:10px; height:10px; border-radius:50%; background:#28ca42; }
+    .screenshot-bar .url {
+      margin-left: 12px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.05);
+      color: var(--muted);
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .screenshot-body { padding: 20px; font-size: 13px; color: var(--muted); }
   </style>
 </head>
 <body>
 
-  <!-- ── Hero ── -->
-  <section class="hero">
-    <div class="hero-badge">
-      <span class="dot"></span>
-      All systems live
+<div class="container">
+  <header>
+    <div class="badge"><span class="dot"></span> Deployment Guide</div>
+    <h1>Take <span>offtotheracesmiami.com</span> Live</h1>
+    <p>Step-by-step guide to connect your custom domain and publish the Miami Ferrari Rally website.</p>
+  </header>
+
+  <!-- Current Status -->
+  <div class="status-bar">
+    <div class="status-item live">
+      <span class="icon">&#9889;</span>
+      <span class="label">Railway:</span>
+      <span class="value">Deployed</span>
     </div>
-    <h1>10 Websites.<br><span class="gradient">One AI Session.</span></h1>
-    <p>A step-by-step guide to deploying a full portfolio of websites using Claude Code, Railway, and GitHub Pages — from local dev to live URLs in minutes.</p>
-
-    <div class="stats-row">
-      <div class="stat">
-        <div class="stat-value blue">10</div>
-        <div class="stat-label">Sites Deployed</div>
-      </div>
-      <div class="stat">
-        <div class="stat-value green">3</div>
-        <div class="stat-label">Platforms Used</div>
-      </div>
-      <div class="stat">
-        <div class="stat-value purple">~$5</div>
-        <div class="stat-label">Monthly Cost</div>
-      </div>
+    <div class="status-item live">
+      <span class="icon">&#128187;</span>
+      <span class="label">GitHub:</span>
+      <span class="value">Synced</span>
     </div>
-
-    <div class="scroll-hint">
-      <span>Scroll to explore</span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
+    <div class="status-item pending">
+      <span class="icon">&#127760;</span>
+      <span class="label">Domain:</span>
+      <span class="value">Owned (Network Solutions)</span>
     </div>
-  </section>
-
-  <!-- ── Live Sites ── -->
-  <section class="section" id="sites">
-    <div class="section-label">Portfolio</div>
-    <h2 class="section-title">All Live Sites</h2>
-    <p class="section-desc">Every project deployed and accessible. Click any card to visit the live site.</p>
-
-    <div class="sites-grid" id="sites-grid">
-      <!-- Populated by JS with live URLs -->
+    <div class="status-item pending">
+      <span class="icon">&#128274;</span>
+      <span class="label">DNS:</span>
+      <span class="value">Not Connected</span>
     </div>
-  </section>
+  </div>
 
-  <!-- ── Architecture ── -->
-  <section class="section" id="architecture">
-    <div class="section-label">Architecture</div>
-    <h2 class="section-title">How It All Connects</h2>
-    <p class="section-desc">Local code → GitHub → hosting platform → live URL. Two deployment paths depending on whether the site needs a backend.</p>
+  <div class="steps">
 
-    <div class="arch-diagram">
-      <div class="arch-flow">
-        <div class="arch-box code">
-          <div class="arch-box-label">Source</div>
-          <div class="arch-box-value">Local Code</div>
+    <!-- ====== STEP 1 ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number" style="background: var(--green);">&#10003;</div>
+        <div>
+          <div class="step-title">Domain Owned &mdash; Network Solutions</div>
+          <div class="step-time" style="background: rgba(34,197,94,0.1); color: var(--green);">&#9989; Already done</div>
         </div>
-        <div class="arch-arrow">→</div>
-        <div class="arch-box github">
-          <div class="arch-box-label">Repository</div>
-          <div class="arch-box-value">GitHub</div>
+      </div>
+      <div class="step-body">
+        <p>You already own <strong>offtotheracesmiami.com</strong> on Network Solutions. First, make sure you're not paying for hosting you don't need.</p>
+
+        <a href="https://www.networksolutions.com/manage-it/index.jsp" target="_blank" class="action-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Log into Network Solutions Account Manager
+        </a>
+
+        <p><strong>Cancel any hosting or website builder:</strong></p>
+        <ul class="sub-steps">
+          <li>Log in at the link above</li>
+          <li>Click <strong>"My Products &amp; Services"</strong> in the top menu</li>
+          <li>Look for any active products labeled <strong>"Web Hosting"</strong>, <strong>"Website Builder"</strong>, or <strong>"Professional Email"</strong></li>
+          <li>If you see a hosting plan &mdash; click <strong>Manage</strong> &rarr; look for <strong>"Cancel"</strong> or <strong>"Turn Off Auto-Renew"</strong></li>
+          <li>If you see a Website Builder plan &mdash; same thing: <strong>cancel or disable auto-renew</strong></li>
+          <li><strong>Keep the domain registration active</strong> &mdash; only cancel hosting/builder add-ons</li>
+        </ul>
+
+        <div class="callout warn">
+          <span class="icon">&#9888;&#65039;</span>
+          <span><strong>What to keep vs. cancel:</strong><br><br>
+          <strong style="color: var(--green);">KEEP:</strong> Domain Name Registration (offtotheracesmiami.com)<br>
+          <strong style="color: var(--green);">KEEP:</strong> Domain Privacy / WHOIS Guard (if you have it)<br><br>
+          <strong style="color: #ff6b6b;">CANCEL:</strong> Web Hosting (any plan &mdash; Essential, Professional, etc.)<br>
+          <strong style="color: #ff6b6b;">CANCEL:</strong> Website Builder<br>
+          <strong style="color: #ff6b6b;">CANCEL:</strong> Any "SEO" or "Marketing" add-ons you don't use</span>
         </div>
-        <div class="arch-arrow">→</div>
-        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-          <div class="arch-box railway">
-            <div class="arch-box-label">Node.js Apps</div>
-            <div class="arch-box-value">Railway</div>
+
+        <div class="callout info">
+          <span class="icon">&#128161;</span>
+          <span><strong>Why cancel hosting?</strong> Railway is handling the hosting for <strong>$5/month</strong>. Network Solutions hosting plans are typically <strong>$10&ndash;30+/month</strong>. You're paying for something you won't use. The domain registration itself is usually ~$15&ndash;40/year on Network Solutions &mdash; that's all you need.</span>
+        </div>
+
+        <p><strong>Verify DNS is set to Network Solutions (not a third party):</strong></p>
+        <ul class="sub-steps">
+          <li>In Account Manager, click your domain <strong>offtotheracesmiami.com</strong></li>
+          <li>Look for <strong>"Name Servers"</strong> or <strong>"DNS"</strong> section</li>
+          <li>If nameservers say <strong>ns1.worldnic.com / ns2.worldnic.com</strong> &mdash; you're good, that's Network Solutions' default</li>
+          <li>If they point somewhere else, switch them back to <strong>"Network Solutions Default"</strong> nameservers</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ====== STEP 2 ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">2</div>
+        <div>
+          <div class="step-title">Add Custom Domain in Railway</div>
+          <div class="step-time">&#9200; 2 minutes</div>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>Both domains have been added to Railway via the CLI:</p>
+
+        <div class="callout success">
+          <span class="icon">&#9989;</span>
+          <span><strong>Done!</strong> Both <strong>offtotheracesmiami.com</strong> and <strong>www.offtotheracesmiami.com</strong> are registered on Railway and waiting for DNS verification.</span>
+        </div>
+
+        <a href="https://railway.app/project/84820861-cbea-4d7e-9896-5a32290ed999" target="_blank" class="action-link green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          View Railway Dashboard
+        </a>
+
+        <p><strong>Railway is now waiting for you to add these 4 DNS records in Network Solutions (Step 3):</strong></p>
+
+        <div class="screenshot">
+          <div class="screenshot-bar">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+            <span class="url">Railway DNS Requirements</span>
           </div>
-          <div class="arch-box ghpages">
-            <div class="arch-box-label">Static Sites</div>
-            <div class="arch-box-value">GitHub Pages</div>
+          <div class="screenshot-body" style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+            <strong style="color: var(--text);">offtotheracesmiami.com</strong><br>
+            CNAME &rarr; <span style="color: var(--cyan);">1o78l8p4.up.railway.app</span><br>
+            TXT &nbsp; &rarr; <span style="color: var(--cyan);">railway-verify=railway-verify=5a0d4b5d...baeab7</span><br><br>
+            <strong style="color: var(--text);">www.offtotheracesmiami.com</strong><br>
+            CNAME &rarr; <span style="color: var(--cyan);">3ueq40lh.up.railway.app</span><br>
+            TXT &nbsp; &rarr; <span style="color: var(--cyan);">railway-verify=railway-verify=56b8b185...14d91</span>
           </div>
         </div>
       </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 2rem;">
-      <div class="tool-card">
-        <h3 style="color: var(--purple); margin-bottom: 0.5rem;">Railway — 7 Apps</h3>
-        <p>For sites with a Node.js backend, API routes, databases, or server-side processing. Railway auto-detects Node.js, installs dependencies, and starts the server. Persistent volumes store SQLite databases.</p>
+    <!-- ====== STEP 3 ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">3</div>
+        <div>
+          <div class="step-title">Configure DNS Records</div>
+          <div class="step-time">&#9200; 5 minutes</div>
+        </div>
       </div>
-      <div class="tool-card">
-        <h3 style="color: var(--green); margin-bottom: 0.5rem;">GitHub Pages — 3 Sites</h3>
-        <p>For pure static HTML/CSS/JS sites with no backend. Free hosting, served from the repo's main branch. No build step needed — just push and it's live.</p>
+      <div class="step-body">
+        <p>Go to Network Solutions and point <strong>offtotheracesmiami.com</strong> at Railway's servers.</p>
+
+        <a href="https://www.networksolutions.com/manage-it/dns.jsp" target="_blank" class="action-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open Network Solutions DNS Manager
+        </a>
+
+        <p><strong>Add these DNS records:</strong></p>
+
+        <div class="screenshot">
+          <div class="screenshot-bar">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+            <span class="url">DNS Records to Add</span>
+          </div>
+          <div class="screenshot-body" style="font-family: 'JetBrains Mono', monospace;">
+            <strong style="color: var(--gold);">Record 1 &mdash; Root domain</strong><br>
+            Type: &nbsp; <strong style="color: var(--text);">CNAME</strong><br>
+            Host: &nbsp; <strong style="color: var(--text);">@</strong><br>
+            Value: &nbsp;<strong style="color: var(--cyan);">1o78l8p4.up.railway.app</strong><br>
+            TTL: &nbsp; &nbsp;<strong style="color: var(--text);">Automatic</strong><br><br>
+
+            <strong style="color: var(--gold);">Record 2 &mdash; Verification (root)</strong><br>
+            Type: &nbsp; <strong style="color: var(--text);">TXT</strong><br>
+            Host: &nbsp; <strong style="color: var(--text);">_railway-verify</strong><br>
+            Value: &nbsp;<strong style="color: var(--cyan);">railway-verify=railway-verify=5a0d4b5da01d6320a94b0415a13b62813db1a0078732cf66ba081f6458baeab7</strong><br>
+            TTL: &nbsp; &nbsp;<strong style="color: var(--text);">Automatic</strong><br><br>
+
+            <strong style="color: var(--gold);">Record 3 &mdash; www subdomain</strong><br>
+            Type: &nbsp; <strong style="color: var(--text);">CNAME</strong><br>
+            Host: &nbsp; <strong style="color: var(--text);">www</strong><br>
+            Value: &nbsp;<strong style="color: var(--cyan);">3ueq40lh.up.railway.app</strong><br>
+            TTL: &nbsp; &nbsp;<strong style="color: var(--text);">Automatic</strong><br><br>
+
+            <strong style="color: var(--gold);">Record 4 &mdash; Verification (www)</strong><br>
+            Type: &nbsp; <strong style="color: var(--text);">TXT</strong><br>
+            Host: &nbsp; <strong style="color: var(--text);">_railway-verify.www</strong><br>
+            Value: &nbsp;<strong style="color: var(--cyan);">railway-verify=railway-verify=56b8b185093bae261f4a80a7d0a85daddb943a437782470ee57c316055614d91</strong><br>
+            TTL: &nbsp; &nbsp;<strong style="color: var(--text);">Automatic</strong>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <span class="icon">&#128161;</span>
+          <span><strong>If your registrar doesn't support CNAME on the root (@):</strong> Some registrars (like Namecheap) require an <strong>A record</strong> for the root domain instead. Railway will provide the correct IP address in that case. Use:<br><br>
+          Type: <strong>A</strong> | Host: <strong>@</strong> | Value: <strong>[Railway's IP]</strong><br>
+          Type: <strong>CNAME</strong> | Host: <strong>www</strong> | Value: <strong>[Railway's CNAME target]</strong></span>
+        </div>
+
+        <p><strong>Network Solutions step-by-step:</strong></p>
+        <ul class="sub-steps">
+          <li>Log into <strong>Network Solutions Account Manager</strong></li>
+          <li>Click on <strong>offtotheracesmiami.com</strong> &rarr; then <strong>"Manage"</strong></li>
+          <li>Find <strong>"DNS Records"</strong> or <strong>"Advanced DNS"</strong> (may be under "Change Where Domain Points")</li>
+          <li>Click <strong>"Edit DNS Records"</strong></li>
+          <li>Delete any existing <strong>A records</strong> or <strong>CNAME records</strong> for the root (@) and www</li>
+          <li>Click <strong>"Add Record"</strong> &mdash; Type: <strong>CNAME</strong>, Host: <strong>@</strong>, Value: <strong>1o78l8p4.up.railway.app</strong></li>
+          <li>Click <strong>"Add Record"</strong> &mdash; Type: <strong>TXT</strong>, Host: <strong>_railway-verify</strong>, Value: <strong>railway-verify=railway-verify=5a0d4b5da01d6320a94b0415a13b62813db1a0078732cf66ba081f6458baeab7</strong></li>
+          <li>Click <strong>"Add Record"</strong> &mdash; Type: <strong>CNAME</strong>, Host: <strong>www</strong>, Value: <strong>3ueq40lh.up.railway.app</strong></li>
+          <li>Click <strong>"Add Record"</strong> &mdash; Type: <strong>TXT</strong>, Host: <strong>_railway-verify.www</strong>, Value: <strong>railway-verify=railway-verify=56b8b185093bae261f4a80a7d0a85daddb943a437782470ee57c316055614d91</strong></li>
+          <li>Click <strong>"Save Changes"</strong></li>
+        </ul>
+
+        <div class="callout warn">
+          <span class="icon">&#9888;&#65039;</span>
+          <span><strong>Network Solutions quirk:</strong> Their DNS editor can be slow and sometimes requires you to use the <strong>"Edit"</strong> button next to existing records rather than deleting and re-adding. If you see a parking page record, just edit it to point to Railway's values.</span>
+        </div>
       </div>
     </div>
-  </section>
 
-  <!-- ── Step-by-Step ── -->
-  <section class="section" id="steps">
-    <div class="section-label">The Process</div>
-    <h2 class="section-title">Step-by-Step Deployment</h2>
-    <p class="section-desc">Every command used to go from local files to live websites. Reproducible for any project.</p>
+    <!-- ====== STEP 4 ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">4</div>
+        <div>
+          <div class="step-title">Wait for DNS Propagation</div>
+          <div class="step-time">&#9200; 5&ndash;30 minutes (sometimes up to 48 hours)</div>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>DNS changes take time to spread across the internet. Usually 5&ndash;30 minutes, but can take up to 48 hours in rare cases.</p>
 
-    <div class="timeline">
-      <!-- Step 1 -->
-      <div class="step">
-        <div class="step-dot">1</div>
-        <div class="step-title">Initialize & Push to GitHub</div>
-        <div class="step-body">Every project needs a Git repo on GitHub. This is the source of truth for both Railway and GitHub Pages.</div>
+        <a href="https://dnschecker.org/#CNAME/offtotheracesmiami.com" target="_blank" class="action-link green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Check DNS Propagation Status
+        </a>
+
+        <p>Use the link above to verify your DNS records are live. You should see the CNAME pointing to Railway's target.</p>
+
+        <div class="callout success">
+          <span class="icon">&#9989;</span>
+          <span><strong>Once propagated:</strong> Railway will automatically detect the DNS records and issue a free <strong>SSL certificate</strong> (HTTPS). No extra configuration needed.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== STEP 5 ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">5</div>
+        <div>
+          <div class="step-title">Verify Everything Works</div>
+          <div class="step-time">&#9200; 2 minutes</div>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>Once DNS has propagated, verify all three URLs load your site correctly:</p>
+
+        <ul class="checklist">
+          <li>
+            <span class="check"></span>
+            <span><strong>https://offtotheracesmiami.com</strong> &mdash; root domain loads the site</span>
+          </li>
+          <li>
+            <span class="check"></span>
+            <span><strong>https://www.offtotheracesmiami.com</strong> &mdash; www version loads the site</span>
+          </li>
+          <li>
+            <span class="check"></span>
+            <span><strong>HTTPS padlock</strong> is visible in browser &mdash; SSL certificate is active</span>
+          </li>
+          <li>
+            <span class="check"></span>
+            <span><strong>All images load</strong> &mdash; scroll through the full page</span>
+          </li>
+          <li>
+            <span class="check"></span>
+            <span><strong>Railway URL still works</strong> &mdash; <a href="https://miami-ferrari-rally-production.up.railway.app" target="_blank" style="color: var(--cyan);">miami-ferrari-rally-production.up.railway.app</a></span>
+          </li>
+        </ul>
+
+        <p><strong>Quick terminal check:</strong></p>
         <div class="code-block">
-<span class="comment"># Navigate to your project</span>
-<span class="cmd">cd</span> ~/Code/my-project
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <code><span class="cmd">curl</span> -I https://offtotheracesmiami.com</code>
+        </div>
+        <p>You should see <code class="mono" style="color: var(--green);">HTTP/2 200</code> in the response.</p>
+      </div>
+    </div>
 
-<span class="comment"># Initialize git and create .gitignore</span>
-<span class="cmd">git</span> init
-<span class="cmd">echo</span> <span class="string">".DS_Store\nnode_modules/\n.env\ndata/"</span> > .gitignore
+    <!-- ====== STEP 6 (Optional) ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number">6</div>
+        <div>
+          <div class="step-title">Future Updates (Automatic)</div>
+          <div class="step-time">&#9989; Already configured</div>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>Your site is connected to GitHub via Railway. Any changes you push to the <strong>main</strong> branch will automatically deploy.</p>
+
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <code><span class="comment"># Make changes, then:</span>
+<span class="cmd">cd</span> ~/Code/miami-ferrari-rally
 <span class="cmd">git</span> add -A
-<span class="cmd">git</span> commit <span class="flag">-m</span> <span class="string">"Initial commit"</span>
-
-<span class="comment"># Create GitHub repo and push</span>
-<span class="cmd">gh</span> repo create E-Race-ai/my-project <span class="flag">--public --source=. --push</span>
+<span class="cmd">git</span> commit -m <span class="string">"update: your change description"</span>
+<span class="cmd">git</span> push origin main
+<span class="comment"># Railway auto-deploys in ~30 seconds</span></code>
         </div>
-      </div>
 
-      <!-- Step 2a -->
-      <div class="step">
-        <div class="step-dot">2a</div>
-        <div class="step-title">Deploy Static Sites → GitHub Pages</div>
-        <div class="step-body">For HTML-only sites with no server. Enable GitHub Pages on the repo and it's live instantly.</div>
-        <div class="code-block">
-<span class="comment"># Enable GitHub Pages from main branch, root directory</span>
-<span class="cmd">gh</span> api repos/E-Race-ai/my-project/pages \
-  <span class="flag">-X POST</span> \
-  <span class="flag">-f</span> source.branch=main \
-  <span class="flag">-f</span> source.path=/
-
-<span class="comment"># Live at: https://e-race-ai.github.io/my-project/</span>
-        </div>
-      </div>
-
-      <!-- Step 2b -->
-      <div class="step">
-        <div class="step-dot">2b</div>
-        <div class="step-title">Deploy Node.js Apps → Railway</div>
-        <div class="step-body">For apps with a backend server. Railway auto-detects Node.js, runs npm install, and starts the server.</div>
-        <div class="code-block">
-<span class="comment"># Initialize Railway project</span>
-<span class="cmd">railway</span> init
-
-<span class="comment"># For apps with SQLite — add persistent storage</span>
-<span class="cmd">railway</span> volume add <span class="flag">--mount</span> /data
-
-<span class="comment"># Set environment variables</span>
-<span class="cmd">railway</span> variables set JWT_SECRET=<span class="string">"your-secret"</span>
-<span class="cmd">railway</span> variables set DB_PATH=<span class="string">"/data/app.db"</span>
-<span class="cmd">railway</span> variables set ANTHROPIC_API_KEY=<span class="string">"sk-..."</span>
-
-<span class="comment"># Deploy</span>
-<span class="cmd">railway</span> up
-
-<span class="comment"># Get a public URL</span>
-<span class="cmd">railway</span> domain
-        </div>
-      </div>
-
-      <!-- Step 3 -->
-      <div class="step">
-        <div class="step-dot">3</div>
-        <div class="step-title">Ensure PORT is Dynamic</div>
-        <div class="step-body">Railway assigns a random port via the PORT environment variable. Your server must respect it.</div>
-        <div class="code-block">
-<span class="comment">// In server.js — always use process.env.PORT</span>
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-        </div>
-      </div>
-
-      <!-- Step 4 -->
-      <div class="step">
-        <div class="step-dot">4</div>
-        <div class="step-title">Persistent Volumes for Databases</div>
-        <div class="step-body">Railway containers are ephemeral. SQLite data must live on a persistent volume mounted at a fixed path like <code>/data</code>.</div>
-        <div class="code-block">
-<span class="comment"># Mount a volume at /data</span>
-<span class="cmd">railway</span> volume add <span class="flag">--mount</span> /data
-
-<span class="comment"># Set DB_PATH to use the volume</span>
-<span class="cmd">railway</span> variables set DB_PATH=<span class="string">"/data/myapp.db"</span>
-
-<span class="comment">// In database.js</span>
-const DB_PATH = process.env.DB_PATH || './data/local.db';
-        </div>
-      </div>
-
-      <!-- Step 5 -->
-      <div class="step">
-        <div class="step-dot">5</div>
-        <div class="step-title">Verify Everything Is Live</div>
-        <div class="step-body">Hit each URL and confirm the site loads. Check Railway logs for any startup errors.</div>
-        <div class="code-block">
-<span class="comment"># Check Railway deployment logs</span>
-<span class="cmd">railway</span> logs
-
-<span class="comment"># Open the site</span>
-<span class="cmd">open</span> https://your-app.up.railway.app
-
-<span class="comment"># Check GitHub Pages status</span>
-<span class="cmd">gh</span> api repos/E-Race-ai/my-project/pages <span class="flag">--jq</span> .status
+        <div class="callout info">
+          <span class="icon">&#128640;</span>
+          <span><strong>Zero-downtime deploys:</strong> Railway performs rolling deployments. Your site stays live during the build. The new version swaps in once it's healthy.</span>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- ── Tools Used ── -->
-  <section class="section" id="tools">
-    <div class="section-label">Stack</div>
-    <h2 class="section-title">Tools That Made This Possible</h2>
-    <p class="section-desc">The full toolkit used to build, deploy, and manage all 10 websites.</p>
-
-    <div class="tools-grid">
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(168, 85, 247, 0.1);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    <!-- ====== COST SUMMARY ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number" style="background: var(--gold); color: #000;">$</div>
+        <div>
+          <div class="step-title">Total Cost</div>
         </div>
-        <h3>Claude Code</h3>
-        <p>AI-powered CLI that wrote the code, planned the architecture, and orchestrated parallel deployments across all 10 sites.</p>
       </div>
-
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(245, 158, 11, 0.1);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        </div>
-        <h3>Railway</h3>
-        <p>Cloud platform for deploying Node.js apps with one command. Supports persistent volumes for SQLite, automatic SSL, and custom domains.</p>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(59, 130, 246, 0.1);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-        </div>
-        <h3>GitHub + Pages</h3>
-        <p>Source code hosting and free static site hosting. Push to main, and GitHub Pages serves the site instantly.</p>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(34, 197, 94, 0.1);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        </div>
-        <h3>Node.js + Express</h3>
-        <p>Backend framework powering 7 of the 10 sites. Serves static files, runs API routes, connects to databases, and handles authentication.</p>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(244, 63, 94, 0.1);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
-        </div>
-        <h3>SQLite</h3>
-        <p>Embedded database used by 3 apps. No separate database service needed — just a file on a persistent volume. Zero config, zero cost.</p>
-      </div>
-
-      <div class="tool-card">
-        <div class="tool-card-icon" style="background: rgba(255, 255, 255, 0.05);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
-        </div>
-        <h3>GitHub CLI (gh)</h3>
-        <p>Command-line tool for creating repos, enabling Pages, and managing GitHub resources without leaving the terminal.</p>
+      <div class="step-body">
+        <table class="cost-table">
+          <thead>
+            <tr><th>Service</th><th>Cost</th><th>Billing</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Domain</strong> (offtotheracesmiami.com &mdash; Network Solutions)</td>
+              <td class="price">~$15&ndash;40</td>
+              <td>Per year (already owned)</td>
+            </tr>
+            <tr>
+              <td><strong>Railway Hosting</strong> (Hobby plan)</td>
+              <td class="price">$5</td>
+              <td>Per month</td>
+            </tr>
+            <tr>
+              <td><strong>SSL Certificate</strong></td>
+              <td class="price">Free</td>
+              <td>Auto-renewed</td>
+            </tr>
+            <tr>
+              <td><strong>GitHub</strong></td>
+              <td class="price">Free</td>
+              <td>&mdash;</td>
+            </tr>
+            <tr>
+              <td><strong style="color: var(--gold);">Total (Year 1)</strong></td>
+              <td class="total">~$75&ndash;100</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
-  </section>
 
-  <!-- ── Cost Breakdown ── -->
-  <section class="section" id="cost">
-    <div class="section-label">Economics</div>
-    <h2 class="section-title">What This Costs</h2>
-    <p class="section-desc">Full deployment of 10 websites for less than a coffee.</p>
-
-    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;">
-      <table class="cost-table">
-        <thead>
-          <tr>
-            <th>Service</th>
-            <th>Covers</th>
-            <th>Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Railway Hobby Plan</td>
-            <td>7 Node.js apps + 3 persistent volumes</td>
-            <td class="price">$5/mo</td>
-          </tr>
-          <tr>
-            <td>GitHub Pages</td>
-            <td>3 static sites</td>
-            <td class="price free">Free</td>
-          </tr>
-          <tr>
-            <td>GitHub Repos</td>
-            <td>10 public repositories</td>
-            <td class="price free">Free</td>
-          </tr>
-          <tr>
-            <td>Custom Domains</td>
-            <td>Optional — CNAME to Railway/Pages</td>
-            <td class="price free">Free (if you own them)</td>
-          </tr>
-          <tr>
-            <td><strong>Total</strong></td>
-            <td><strong>10 live websites</strong></td>
-            <td class="price"><strong>~$5/mo</strong></td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- ====== QUICK REFERENCE ====== -->
+    <div class="step">
+      <div class="step-header">
+        <div class="step-number" style="background: var(--cyan); color: #000;">&#128279;</div>
+        <div>
+          <div class="step-title">Quick Reference Links</div>
+        </div>
+      </div>
+      <div class="step-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <a href="https://railway.app/project/84820861-cbea-4d7e-9896-5a32290ed999" target="_blank" class="action-link" style="text-align:center; justify-content: center;">Railway Dashboard</a>
+          <a href="https://github.com/E-Race-ai/miami-ferrari-rally" target="_blank" class="action-link blue" style="text-align:center; justify-content: center;">GitHub Repo</a>
+          <a href="https://miami-ferrari-rally-production.up.railway.app" target="_blank" class="action-link green" style="text-align:center; justify-content: center;">Live Preview (Railway)</a>
+          <a href="https://dnschecker.org/#CNAME/offtotheracesmiami.com" target="_blank" class="action-link" style="text-align:center; justify-content: center; background: rgba(255,215,0,0.08); border-color: rgba(255,215,0,0.25); color: #fde68a;">DNS Checker</a>
+        </div>
+      </div>
     </div>
-  </section>
 
-  <!-- ── Footer ── -->
+  </div>
+
   <footer>
-    <p>Built by <a href="https://eric-race-production.up.railway.app">Eric Race</a> — deployed with Claude Code</p>
-    <div class="built-with">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-      Powered by Claude Code + Railway + GitHub Pages
-    </div>
+    <p>Built for Eric Race &mdash; Off to the Races Miami</p>
   </footer>
+</div>
 
-  <script>
-    // ── Site data — URLs will be updated once deployments complete ──
-    const sites = [
-      {
-        name: 'Eric Race',
-        desc: 'Personal portfolio — founder, CEO, investor. Photo carousels, company cards, news lanes, Linq integration.',
-        icon: 'ER',
-        iconBg: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-        tags: ['railway', 'api'],
-        url: 'https://eric-race-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/eric-race'
-      },
-      {
-        name: 'Top Tier Travel',
-        desc: 'AI-powered luxury travel concierge. Claude API multi-agent pipeline generates custom itineraries with PDF export.',
-        icon: 'TT',
-        iconBg: 'linear-gradient(135deg, #f59e0b, #ef4444)',
-        tags: ['railway', 'sqlite', 'api'],
-        url: 'https://top-tier-travel-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/top-tier-travel'
-      },
-      {
-        name: 'Accelerate Robotics',
-        desc: 'Hospital robotics OS — hub-and-spoke platform. Investment inquiry system, admin dashboard, live stock ticker.',
-        icon: 'AR',
-        iconBg: 'linear-gradient(135deg, #22c55e, #14b8a6)',
-        tags: ['railway', 'sqlite', 'api'],
-        url: 'https://accelerate-robotics-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/accelerate-robotics'
-      },
-      {
-        name: 'Atlas Agents',
-        desc: 'CNN-style multi-agent architecture visualization for Atlas Mobility\'s AI organization structure.',
-        icon: 'AA',
-        iconBg: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-        tags: ['ghpages'],
-        url: 'https://e-race-ai.github.io/atlas-agents/',
-        host: 'GitHub Pages',
-        github: 'https://github.com/E-Race-ai/atlas-agents'
-      },
-      {
-        name: 'Atlas ROI',
-        desc: 'Interactive ROI calculator for hospital mobility programs. Quantifies savings from pressure injury and falls prevention.',
-        icon: 'RO',
-        iconBg: 'linear-gradient(135deg, #8b5cf6, #d946ef)',
-        tags: ['ghpages'],
-        url: 'https://e-race-ai.github.io/atlas-roi/',
-        host: 'GitHub Pages',
-        github: 'https://github.com/E-Race-ai/atlas-roi'
-      },
-      {
-        name: 'Atlas Assessment',
-        desc: 'Hospital safety assessment tool for evaluating SPHM program maturity and identifying improvement areas.',
-        icon: 'AS',
-        iconBg: 'linear-gradient(135deg, #f43f5e, #fb923c)',
-        tags: ['ghpages'],
-        url: 'https://e-race-ai.github.io/atlas-assessment/',
-        host: 'GitHub Pages',
-        github: 'https://github.com/E-Race-ai/atlas-assessment'
-      },
-      {
-        name: 'Pokemon Card Tracker',
-        desc: 'StockX-style Pokemon card price tracker and leaderboard with TCGPlayer CDN integration.',
-        icon: 'PK',
-        iconBg: 'linear-gradient(135deg, #eab308, #f97316)',
-        tags: ['railway'],
-        url: 'https://pokemon-card-tracker-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/pokemon-card-tracker'
-      },
-      {
-        name: 'Carvana Tracker',
-        desc: 'Carvana vehicle price leaderboard — tracks highest priced cars monthly with Playwright scraping.',
-        icon: 'CV',
-        iconBg: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
-        tags: ['railway', 'sqlite'],
-        url: 'https://carvana-tracker-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/carvana-tracker'
-      },
-      {
-        name: 'William Zolezzi',
-        desc: 'Professional portfolio for William Zolezzi, CFA. Live stock quotes from Yahoo Finance, Q4 2025 13F portfolio data.',
-        icon: 'WZ',
-        iconBg: 'linear-gradient(135deg, #059669, #10b981)',
-        tags: ['railway', 'api'],
-        url: 'https://william-zolezzi-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/william-zolezzi'
-      },
-      {
-        name: 'Miami Ferrari Rally',
-        desc: 'Ground to Air — Miami Ferrari Rally Experience. Premium event landing page.',
-        icon: 'FR',
-        iconBg: 'linear-gradient(135deg, #dc2626, #b91c1c)',
-        tags: ['railway'],
-        url: 'https://miami-ferrari-rally-production.up.railway.app',
-        host: 'Railway',
-        github: 'https://github.com/E-Race-ai/miami-ferrari-rally'
-      }
-    ];
+<script>
+function copyCode(btn) {
+  const code = btn.parentElement.querySelector('code');
+  navigator.clipboard.writeText(code.textContent).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+</script>
 
-    const grid = document.getElementById('sites-grid');
-
-    sites.forEach(site => {
-      const tagHtml = site.tags.map(t => {
-        const labels = { railway: 'Railway', ghpages: 'GitHub Pages', sqlite: 'SQLite', api: 'API' };
-        return `<span class="tag ${t}">${labels[t]}</span>`;
-      }).join('');
-
-      const card = document.createElement('a');
-      card.href = site.url;
-      card.target = '_blank';
-      card.rel = 'noopener';
-      card.style.textDecoration = 'none';
-      card.style.color = 'inherit';
-      card.innerHTML = `
-        <div class="site-card">
-          <div class="site-card-header">
-            <div class="site-icon" style="background: ${site.iconBg}; color: white;">${site.icon}</div>
-            <div class="site-status live"><span class="dot"></span> Live</div>
-          </div>
-          <div class="site-name">${site.name}</div>
-          <div class="site-desc">${site.desc}</div>
-          <div class="site-tags">${tagHtml}</div>
-          <span class="site-link">
-            Visit site
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </span>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-  </script>
 </body>
 </html>
